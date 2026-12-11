@@ -4,6 +4,17 @@ from urllib.parse import urlparse
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+def _asset_root():
+    # Ildiz papka sifatida backend/ tanlangan joylashtirishda fayllar shu papka ichida bo'ladi;
+    # monorepo ichida esa ular repo ildizida turadi. Ikkala holatni ham qo'llab-quvvatlaymiz.
+    for candidate in (BASE_DIR.parent, BASE_DIR):
+        if (candidate / "miniapp" / "index.html").exists():
+            return candidate
+    return BASE_DIR
+
+ASSET_ROOT = Path(os.getenv("PROMATH_ROOT", "")) if os.getenv("PROMATH_ROOT") else _asset_root()
+load_dotenv(ASSET_ROOT / ".env")
 load_dotenv(BASE_DIR.parent / ".env")
 DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
@@ -20,7 +31,7 @@ else:
 INSTALLED_APPS = ["django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes", "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles", "corsheaders", "rest_framework", "drf_spectacular", "accounts", "learning", "assessment", "audit"]
 MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "django.contrib.sessions.middleware.SessionMiddleware", "corsheaders.middleware.CorsMiddleware", "django.middleware.common.CommonMiddleware", "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware", "django.contrib.messages.middleware.MessageMiddleware", "django.middleware.clickjacking.XFrameOptionsMiddleware"]
 ROOT_URLCONF = "config.urls"
-TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [BASE_DIR.parent / "miniapp"], "APP_DIRS": True, "OPTIONS": {"context_processors": ["django.template.context_processors.request", "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages"]}}]
+TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [ASSET_ROOT / "miniapp"], "APP_DIRS": True, "OPTIONS": {"context_processors": ["django.template.context_processors.request", "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages"]}}]
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 AUTH_USER_MODEL = "accounts.User"
@@ -29,7 +40,7 @@ TIME_ZONE = "Asia/Tashkent"
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
-STATICFILES_DIRS = [BASE_DIR.parent / "miniapp"]
+STATICFILES_DIRS = [ASSET_ROOT / "miniapp"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"

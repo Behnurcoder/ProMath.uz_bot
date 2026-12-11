@@ -31,12 +31,13 @@ def expand_generator_question(raw):
 class Command(BaseCommand):
     help="Legacy HTMLdagi mavzu, nazariya, generator misollari va qat’iy variantlarni idempotent import qiladi."
     def add_arguments(self,parser):
-        parser.add_argument("--source",default=str(Path(settings.BASE_DIR).parent/"legacy"/"Matematika tayorlov.html"))
+        root=Path(getattr(settings,"ASSET_ROOT",Path(settings.BASE_DIR).parent))
+        parser.add_argument("--source",default=str(root/"legacy"/"Matematika tayorlov.html"))
         parser.add_argument("--json",default="")
     def handle(self,*args,**opts):
         source=Path(opts["source"]); export=Path(opts["json"]) if opts["json"] else source.with_name("export.json")
         if not export.exists() or export.stat().st_mtime < source.stat().st_mtime:
-            script=Path(settings.BASE_DIR).parent/"scripts"/"export_legacy.js"
+            script=Path(getattr(settings,"ASSET_ROOT",Path(settings.BASE_DIR).parent))/"scripts"/"export_legacy.js"
             try: subprocess.run(["node",str(script),str(source),str(export)],check=True,capture_output=True,text=True)
             except (OSError,subprocess.CalledProcessError) as exc: raise CommandError(f"Legacy eksport muvaffaqiyatsiz: {exc}")
         data=json.loads(export.read_text(encoding="utf-8"))

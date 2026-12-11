@@ -120,3 +120,58 @@ Testlar HTML snapshotidagi 40 qat’iy variantning barcha savol matni va javob k
 - `python manage.py collectstatic` ni bajaring va `staticfiles/` hamda `media/` ni HTTPS web server orqali tarqating.
 - PostgreSQL backup, Redis va Celery worker monitoringini sozlang. Broker manzili `REDIS_URL` orqali beriladi.
 - Bot polling’ini bitta nusxada ishlating; bir token bilan bir nechta polling jarayonini ko‘tarmang.
+
+## itc-host.uz ga joylashtirish
+
+Bu repo monorepo: platforma ildizdagi bir nechta loyihani ko‘rib, «loyiha turini aniqlash» bosqichida xato beradi. Har bir servis uchun **Ildiz papka** va **Runtime** ni aniq ko‘rsating. Mini App alohida statik servis emas — `index.html` Django templati (`{% static %}`), shuning uchun uni backend xizmat qiladi (`/` manzili).
+
+### 1. PostgreSQL
+
+Panelda `postgres` bazasi yarating. «Ulanish» bo‘limidagi host, port, foydalanuvchi va parol bilan quyidagi formatda `DATABASE_URL` tuzing:
+
+```
+postgresql://<foydalanuvchi>:<parol>@<host>:<port>/<baza>
+```
+
+### 2. Backend / API va Mini App (web servis)
+
+- Manba kod: `https://github.com/Behnurcoder/ProMath.uz_bot`
+- Branch: `main`
+- **Ildiz papka:** `backend`
+- **Runtime:** `Django` (avtomatik aniqlashni tanlamang)
+- Nom: masalan `promath-api` → manzil `promath-api.<domen>`
+- Muhit o‘zgaruvchilari:
+
+| Kalit | Qiymat |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | uzun tasodifiy kalit (`python -c "import secrets; print(secrets.token_urlsafe(64))"`) |
+| `DJANGO_DEBUG` | `False` |
+| `DJANGO_ALLOWED_HOSTS` | servis domeni (masalan `promath-api.<domen>`) |
+| `DATABASE_URL` | 1-qadamda olingan ulanish satri |
+| `REDIS_URL` | platforma Redis ulanishi (yoki bo‘sh qoldiring) |
+| `TELEGRAM_BOT_TOKEN` | BotFather tokeni |
+| `TELEGRAM_WEBAPP_URL` | `https://promath-api.<domen>/` |
+| `BOT_API_SECRET` | alohida tasodifiy kalit |
+| `SUPERADMIN_TELEGRAM_IDS` | Telegram ID’ingiz |
+
+`backend/` papkasi mustaqil build qilinadi: `backend/requirements.txt`, `backend/miniapp/`, `backend/legacy/` va `backend/scripts/` nusxalari mavjud. `settings.py` va `import_legacy` fayllarni repo ildizidan ham, shu papkadan ham topadi (`PROMATH_ROOT` bilan bosib o‘tkazish mumkin). Yangi bazada jadval va ma’lumotlarni yaratish uchun terminal orqali:
+
+```bash
+python manage.py migrate
+python manage.py import_legacy
+python manage.py collectstatic --noinput
+```
+
+### 3. Telegram bot (worker servis)
+
+- Manba kod: shu repo, Branch: `main`
+- **Ildiz papka:** `bot`
+- **Runtime:** `Python bot / ishchi`
+- Muhit o‘zgaruvchilari: `TELEGRAM_BOT_TOKEN`, `BOT_API_SECRET`, `BACKEND_URL=https://promath-api.<domen>`
+- Ishga tushurish komandasi: `python main.py`
+
+> Bir token bilan faqat bitta bot jarayoni ishlashi shart — aks holda polling ziddiyatga uchraydi.
+
+### 4. Mini App
+
+Alahida servis ochish kerak emas: `TELEGRAM_WEBAPP_URL` ni backend domeniga qaratib qo‘ying, Mini App shu domenning `/` manzilida ochiladi.
